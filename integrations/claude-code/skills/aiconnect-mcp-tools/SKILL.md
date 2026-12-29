@@ -133,10 +133,12 @@ server.registerTool('issue_refund', { description: 'Refund an order', inputSchem
       'INSERT INTO refunds (idempotency_key, visitor_id, order_id) VALUES ($1, $2, $3) ON CONFLICT (idempotency_key) DO NOTHING',
       [key, session.id, args.order],
     );
-    // The first copy spends the token. A refused token throws, and the transaction takes the refund back.
+    // The first copy spends the token, then refunds with the key, so the payment provider refunds once. A refused
+    // token or a failed refund throws, and the transaction takes the row back.
     if (rowCount === 1) {
       await verifyApprovalToken(token, { toolName: 'issue_refund', arguments: args, visitorId: session.id },
         { key: APPROVAL_KEY, store });
+      await refund(args, { idempotencyKey: key });
     }
   });
   const { rows } = await db.query(

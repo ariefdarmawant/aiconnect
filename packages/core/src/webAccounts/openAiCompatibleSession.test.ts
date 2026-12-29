@@ -429,6 +429,18 @@ for (const [name, end, message] of FAILED_ENDS) {
   });
 }
 
+test('the words of the event that tells the failure are shown before the answer reads as interrupted', async () => {
+  const end = { choices: [{ delta: { content: 'last words' }, finish_reason: 'error' }] };
+  const { fetch } = played([stream([{ choices: [{ delta: { content: 'Half ' } }] }, end]), stream([end])]);
+  const failure = { status: 502, message: 'OpenRouter: the answer stopped', code: 'answer_interrupted' };
+  for (const words of [['Half ', 'last words'], ['last words']]) {
+    const streamed: string[] = [];
+    const onText = (delta: string) => streamed.push(delta);
+    await assert.rejects(webSession(config(fetch)).chat({ messages: [], onText }), failure);
+    assert.deepEqual(streamed, words);
+  }
+});
+
 function eventsOf(events: unknown[]): string {
   return events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('');
 }

@@ -261,12 +261,13 @@ async function streamedAnswer(
   try {
     let next = await events.next();
     for (; !next.done; next = await events.next()) {
-      throwStreamError(config, next.value, started);
       const text = answer.add(next.value as Chunk);
       if (text) {
         start();
         request.onText?.(text);
       }
+      // After the text, since the event that tells the failure may carry the last words of the answer.
+      throwStreamError(config, next.value, started);
     }
     if (!next.value && !answer.hasFinishReason()) {
       throw brokenStream(config, new Error(NO_FINISH_SIGNAL), started);

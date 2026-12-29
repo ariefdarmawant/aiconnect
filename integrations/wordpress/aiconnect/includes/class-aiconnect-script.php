@@ -29,6 +29,12 @@ final class AIConnect_Script {
 				'in_footer' => true,
 			)
 		);
+		// An optimization plugin serves the script from its own cache folder, without the scripts it loads beside it.
+		wp_add_inline_script(
+			self::HANDLE,
+			'window.aiconnectAssets = ' . wp_json_encode( plugins_url( 'assets/', AICONNECT_FILE ) ) . ';',
+			'before'
+		);
 	}
 
 	public static function enqueue(): void {
